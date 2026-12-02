@@ -10,7 +10,7 @@ final class WifiInput {
     }
 
     static boolean validPassword(String password) {
-        return password.isEmpty() || (password.length() >= 8 && password.length() <= 63
+        return password.isEmpty() || (password.length() >= 8 && password.length() <= 64
                 && password.matches("[\\x20-\\x7E]+"));
     }
 
