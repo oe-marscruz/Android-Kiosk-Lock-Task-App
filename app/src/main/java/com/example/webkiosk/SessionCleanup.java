@@ -22,6 +22,7 @@ public final class SessionCleanup {
 
     private Request current;
     private Request pending;
+    private boolean draining;
 
     public Request request(Cleaner cleaner, Runnable ready) {
         Request next = new Request(cleaner, ready);
@@ -33,25 +34,32 @@ public final class SessionCleanup {
     }
 
     private void drain() {
-        if (current != null || pending == null) return;
-        Request request = pending;
-        pending = null;
-        current = request;
+        if (draining) return;
+        draining = true;
         try {
-            request.cleaner.clear(() -> {
-                if (request.completed) return;
-                request.completed = true;
-                current = null;
-                if (!request.cancelled) request.ready.run();
-                drain();
-            });
-        } catch (RuntimeException failure) {
-            // A failed cleanup never opens content; a later fresh request can retry.
-            if (!request.completed) {
-                request.completed = true;
-                current = null;
-                drain();
+            while (current == null && pending != null) {
+                Request request = pending;
+                pending = null;
+                if (request.cancelled) continue;
+                current = request;
+                try {
+                    request.cleaner.clear(() -> {
+                        if (request.completed) return;
+                        request.completed = true;
+                        current = null;
+                        if (!request.cancelled) request.ready.run();
+                        drain();
+                    });
+                } catch (RuntimeException failure) {
+                    // A failed cleanup never opens content; a later fresh request can retry.
+                    if (!request.completed) {
+                        request.completed = true;
+                        current = null;
+                    }
+                }
             }
+        } finally {
+            draining = false;
         }
     }
 }
