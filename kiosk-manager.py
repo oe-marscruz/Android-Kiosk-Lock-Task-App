@@ -9,6 +9,16 @@ import bundle_resources
 if __name__ == "__main__" and sys.argv[1:2] == ["--check-bundle"]:
     sys.exit(bundle_resources.main(sys.argv[2:]))
 
+if __name__ == "__main__" and sys.argv[1:2] in (["--help"], ["-h"]):
+    print(
+        "Usage: python3 kiosk-manager.py [--help] [--check] [--check-bundle ...]\n\n"
+        "Launch the CU Denver Equity Kiosk Manager GUI.\n"
+        "  --check         Verify Tkinter, ADB and imports without opening the GUI.\n"
+        "  --check-bundle  Frozen-app resource check used by packaging.\n"
+        "On macOS you can also run: bash launch-kiosk-manager.sh"
+    )
+    sys.exit(0)
+
 import tkinter as tk
 from tkinter import ttk, messagebox, scrolledtext
 import queue
@@ -19,6 +29,8 @@ import provisioning
 
 # ---------- paths (support PyInstaller runtime + macOS) ----------
 BASE_DIR, ADB, APK = bundle_resources.resource_paths()
+UI_FONT = "Helvetica Neue" if sys.platform == "darwin" else "Segoe UI"
+MONO_FONT = "Menlo" if sys.platform == "darwin" else "Consolas"
 
 EXE_DIR = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, 'frozen', False) else __file__))
 
@@ -31,7 +43,7 @@ class KioskManager:
         self.root = tk.Tk()
         self._events = queue.Queue()
         self._busy = False
-        self.client = provisioning.AdbClient(ADB)
+        self.client = provisioning.AdbClient(bundle_resources.find_adb() if not getattr(sys, "frozen", False) else ADB)
         self.root.title("CU Denver Equity - Kiosk Manager")
         self.root.geometry("620x520")
         self.root.minsize(500, 420)
@@ -54,13 +66,13 @@ class KioskManager:
 
         # header
         self.header = tk.Label(self.root, text="CU Denver Equity — Kiosk Manager",
-                                font=("Segoe UI", 16, "bold"), fg="#1a3c6d")
+                                font=(UI_FONT, 16, "bold"), fg="#1a3c6d")
         self.header.pack(pady=(15, 5))
         self._tk_widgets.append(self.header)
 
         self.sub = tk.Label(self.root,
                              text="Lock a Lenovo tablet to the equity office website.",
-                             font=("Segoe UI", 10), fg="#555")
+                             font=(UI_FONT, 10), fg="#555")
         self.sub.pack()
         self._tk_widgets.append(self.sub)
 
@@ -69,11 +81,11 @@ class KioskManager:
         self.status_frame.pack(fill="x", padx=20, pady=(15, 5))
 
         self.status_label = tk.Label(self.status_frame, text="Checking...",
-                                     font=("Segoe UI", 10), fg="#888")
+                                     font=(UI_FONT, 10), fg="#888")
         self.status_label.pack(anchor="w")
 
         self.status_details = tk.Label(self.status_frame, text="",
-                                       font=("Segoe UI", 9), fg="#666")
+                                       font=(UI_FONT, 9), fg="#666")
         self.status_details.pack(anchor="w")
 
         self.device_var = tk.StringVar()
@@ -101,7 +113,7 @@ class KioskManager:
         ttk.Button(remote_frame, text="🌐  Setup Remote Management",
                    command=self.setup_remote_mgmt, width=25).pack(side="left", padx=5)
         tk.Label(remote_frame, text="Optional: enroll tablet in Android Management API for cloud control.",
-                 font=("Segoe UI", 7), fg="#888").pack(side="left", padx=5)
+                 font=(UI_FONT, 7), fg="#888").pack(side="left", padx=5)
 
         # ---------- view controls ----------
         self.view_frame = ttk.Frame(self.root)
@@ -130,7 +142,7 @@ class KioskManager:
                    command=self.factory_reset, width=25).pack()
         self.danger_label = tk.Label(self.danger_frame,
                  text="This erases ALL data and returns the tablet to its original state.",
-                 font=("Segoe UI", 8), fg="#c0392b")
+                 font=(UI_FONT, 8), fg="#c0392b")
         self.danger_label.pack()
         self._tk_widgets.append(self.danger_label)
 
@@ -139,14 +151,14 @@ class KioskManager:
         self.log_frame.pack(fill="both", expand=True, padx=20, pady=(5, 15))
 
         self.log = scrolledtext.ScrolledText(self.log_frame, height=12,
-                                             font=("Consolas", 9))
+                                             font=(MONO_FONT, 9))
         self.log.pack(fill="both", expand=True)
 
         # ---------- instructions ----------
         self.instr = tk.Label(self.root,
                           text="1. Connect tablet via USB  2. Tap 'Setup Kiosk'  "
                                "3. Open CU Denver Equity app on tablet",
-                          font=("Segoe UI", 9, "italic"), fg="#888")
+                          font=(UI_FONT, 9, "italic"), fg="#888")
         self.instr.pack(pady=(0, 10))
         self._tk_widgets.append(self.instr)
 
@@ -318,24 +330,24 @@ class KioskManager:
         if self.is_a11y:
             scale = 1.4
             btn_pad = (12, 8)
-            log_font = ("Consolas", 12, "bold")
+            log_font = (MONO_FONT, 12, "bold")
             focus_width = 3
             focus_color = "#ffcc00"
         else:
             scale = 1.0
             btn_pad = (1, 1)
-            log_font = ("Consolas", 9)
+            log_font = (MONO_FONT, 9)
             focus_width = 1
             focus_color = "#1e1e1e" if self.is_dark else "#f0f0f0"
 
         # Scale font sizes
         sizes = {
-            self.header: ("Segoe UI", int(16 * scale), "bold"),
-            self.sub: ("Segoe UI", int(10 * scale)),
-            self.status_label: ("Segoe UI", int(10 * scale)),
-            self.status_details: ("Segoe UI", int(9 * scale)),
-            self.instr: ("Segoe UI", int(9 * scale), "italic"),
-            self.danger_label: ("Segoe UI", int(8 * scale)),
+            self.header: (UI_FONT, int(16 * scale), "bold"),
+            self.sub: (UI_FONT, int(10 * scale)),
+            self.status_label: (UI_FONT, int(10 * scale)),
+            self.status_details: (UI_FONT, int(9 * scale)),
+            self.instr: (UI_FONT, int(9 * scale), "italic"),
+            self.danger_label: (UI_FONT, int(8 * scale)),
         }
         for widget, fontspec in sizes.items():
             try:
@@ -505,12 +517,12 @@ class KioskManager:
         dialog.grab_set()
 
         tk.Label(dialog, text="Paste the enrollment token from the console below:",
-                 font=("Segoe UI", 10)).pack(pady=(15, 5))
+                 font=(UI_FONT, 10)).pack(pady=(15, 5))
         tk.Label(dialog,
                  text="(Starts with 'afw#setup' or is a long alphanumeric code)",
-                 font=("Segoe UI", 8), fg="#888").pack()
+                 font=(UI_FONT, 8), fg="#888").pack()
 
-        entry = tk.Entry(dialog, font=("Consolas", 10), width=55)
+        entry = tk.Entry(dialog, font=(MONO_FONT, 10), width=55)
         entry.pack(pady=(10, 15))
 
         result = []
@@ -525,9 +537,9 @@ class KioskManager:
         btn_frame = tk.Frame(dialog)
         btn_frame.pack()
         tk.Button(btn_frame, text="OK", command=on_ok, width=12,
-                  font=("Segoe UI", 9)).pack(side="left", padx=5)
+                  font=(UI_FONT, 9)).pack(side="left", padx=5)
         tk.Button(btn_frame, text="Cancel", command=on_cancel, width=12,
-                  font=("Segoe UI", 9)).pack(side="left", padx=5)
+                  font=(UI_FONT, 9)).pack(side="left", padx=5)
 
         dialog.wait_window()
         return result[0] if result else None
@@ -557,7 +569,7 @@ class KioskManager:
         tk.Label(qr_window,
                  text="After the tablet reboots to the setup screen:\n"
                       "Tap the welcome text 6 times, then scan this QR code.",
-                 font=("Segoe UI", 9), wraplength=300).pack(pady=10)
+                 font=(UI_FONT, 9), wraplength=300).pack(pady=10)
 
         # Convert PIL image to tkinter-compatible
         buf = io.BytesIO()
@@ -571,7 +583,7 @@ class KioskManager:
 
         tk.Label(qr_window,
                  text=f"Token: {token[:30]}...",
-                 font=("Consolas", 8), wraplength=300).pack(pady=5)
+                 font=(MONO_FONT, 8), wraplength=300).pack(pady=5)
 
         tk.Button(qr_window, text="Close", command=qr_window.destroy,
                   width=12).pack(pady=10)
@@ -600,12 +612,45 @@ class KioskManager:
 
 
 # ---------- entry ----------
+def missing_adb_message():
+    if sys.platform == "darwin":
+        return ("ADB not found.\n\n"
+                "On a Mac, run:\n"
+                "  bash setup-tools-mac.sh --adb-only\n\n"
+                "Then launch the GUI with:\n"
+                "  bash launch-kiosk-manager.sh")
+    return ("ADB not found.\n\n"
+            "Please run setup-tools.bat first to install\n"
+            "the required developer tools.")
+
+
+def check_host():
+    """Verify GUI imports and ADB without opening a window or contacting a tablet."""
+    adb = bundle_resources.find_adb()
+    print("python", sys.version.split()[0])
+    print("tk", tk.TkVersion)
+    print("adb", adb)
+    if not os.path.isfile(adb):
+        print(missing_adb_message(), file=sys.stderr)
+        return 1
+    import subprocess
+    result = subprocess.run([adb, "version"], capture_output=True, text=True, timeout=15)
+    if result.returncode or "Android Debug Bridge version " not in result.stdout:
+        print(result.stderr or result.stdout or "ADB did not report its version", file=sys.stderr)
+        return 1
+    print(result.stdout.strip())
+    print("GUI host check passed. This does not open the GUI or contact a tablet.")
+    return 0
+
+
 def main():
-    # check ADB
-    if not os.path.exists(ADB):
-        msg = ("ADB not found.\n\n"
-               "Please run setup-tools.bat first to install\n"
-               "the required developer tools.")
+    global ADB
+    if sys.argv[1:2] == ["--check"]:
+        sys.exit(check_host())
+
+    ADB = bundle_resources.find_adb()
+    if not os.path.isfile(ADB):
+        msg = missing_adb_message()
         root = tk.Tk()
         root.withdraw()
         messagebox.showerror("Missing Tools", msg)

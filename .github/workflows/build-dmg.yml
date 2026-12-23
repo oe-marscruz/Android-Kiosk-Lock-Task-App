@@ -53,6 +53,7 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -v
           bash tests/test_macos_packaging.sh
+          bash tests/test_macos_desktop.sh
       - name: Clean macOS compilation and component check
         run: |
           env KIOSK_VERSION_CODE=1 KIOSK_VERSION_NAME=0.0.0-dev bash build-apk-mac.sh development

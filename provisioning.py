@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 
+import bundle_resources
 import package_policy
 
 
@@ -23,6 +24,10 @@ _COMPONENT = r"[\w.]+/[\w.$]+"
 
 class ProvisioningError(RuntimeError):
     """A required command or verified device state failed."""
+
+
+def _default_adb():
+    return bundle_resources.find_adb()
 
 
 @dataclass(frozen=True)
@@ -328,7 +333,7 @@ def main(argv=None, runner=run_command, stdout=None, stderr=None):
     stderr = stderr or sys.stderr
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("devices", "setup", "verify", "exit", "restore"))
-    parser.add_argument("--adb", default=str(Path(__file__).parent / "platform-tools" / ("adb.exe" if sys.platform == "win32" else "adb")))
+    parser.add_argument("--adb", default=_default_adb())
     parser.add_argument("--serial")
     parser.add_argument("--apk", default=os.environ.get("KIOSK_RELEASE_APK"))
     parser.add_argument("--state", default=str(package_policy.default_state_path()))

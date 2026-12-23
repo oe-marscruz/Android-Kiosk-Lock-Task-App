@@ -1,6 +1,6 @@
 # CU Denver Equity — Android Kiosk Lock Task Mode
 
-A complete toolkit for locking a Lenovo Tab K11 Gen 2 (Android 15) tablet into kiosk mode, displaying the [CU Denver Office of Equity](https://www.ucdenver.edu/offices/equity) website. Includes a portable Windows GUI for non-technical users, a custom Android launcher, and macOS build support.
+A complete toolkit for locking a Lenovo Tab K11 Gen 2 (Android 15) tablet into kiosk mode, displaying the [CU Denver Office of Equity](https://www.ucdenver.edu/offices/equity) website. Includes a portable Windows GUI for non-technical users, a macOS desktop GUI/ADB path for the same Lenovo tablet, a custom Android launcher, and macOS build support.
 
 [![Download Windows .exe](https://img.shields.io/badge/Download-Windows%20.exe-2d5a8f?style=for-the-badge&logo=windows)](https://github.com/TriBrigadeMars/Android-Kiosk-Lock-Task-App/releases/latest/download/CU-Denver-Equity-Kiosk-Manager.exe)
 
@@ -67,6 +67,45 @@ From source, provide a reviewed APK through `KIOSK_RELEASE_APK` before launching
 ```
 
 The batch wrappers use the project virtual environment if available, otherwise the Windows Python launcher (`py -3`). They do not build an APK or reuse an older artifact after a failed build. The frozen GUI uses its bundled, release-verified APK. Signing mismatch stops setup and refers to [the migration guide](SIGNING.md); setup never automatically uninstalls the kiosk or resets a device. Provisioning supports foreground Android user 0. Verification requires the kiosk, Chrome, Settings and the required clock package to be installed and available. Read-only `provisioning.py devices` lists exact connection states; `verify` makes no device changes. `restore` restores only this tool's recorded optional-package changes for the selected serial.
+
+### macOS desktop GUI and ADB
+
+This Mac path manages the same **Lenovo Tab K11 Gen 2** Android tablet. It is not an iPad workflow. The Android lock-task APK is unchanged; a Mac only needs ADB, Python with Tkinter, and the desktop manager.
+
+#### What you need
+- macOS Mac (Apple Silicon or Intel)
+- USB cable (data-capable, not charge-only)
+- Lenovo Tab K11 Gen 2
+- Python 3 with Tkinter (`python3 -c "import tkinter"`)
+
+#### On the tablet (one-time)
+1. Enable Developer Options: **Settings → About Tablet → tap Build Number 7 times**
+2. Enable USB Debugging: **Settings → System → Developer Options → USB Debugging → ON**
+3. Remove all Google accounts: **Settings → Passwords & Accounts → remove each one**
+
+#### On the Mac
+```bash
+bash setup-tools-mac.sh --adb-only
+bash launch-kiosk-manager.sh --check
+bash devices-kiosk.sh
+```
+
+Connect the tablet, accept the USB debugging prompt, then:
+
+```bash
+# Desktop GUI from source. Provide a reviewed APK before Setup Kiosk.
+export KIOSK_RELEASE_APK="/absolute/path/to/reviewed kiosk.apk"
+bash launch-kiosk-manager.sh
+
+# Command-line equivalents of the Windows .bat wrappers
+bash setup-kiosk.sh --serial TABLET_SERIAL --apk "$KIOSK_RELEASE_APK"
+bash verify-kiosk.sh --serial TABLET_SERIAL
+bash exit-kiosk.sh --serial TABLET_SERIAL
+```
+
+`setup-tools-mac.sh --adb-only` installs Android platform-tools into `platform-tools/adb`. The full `bash setup-tools-mac.sh` also installs JDK 17 and the Android SDK for APK builds. The Mac wrappers use `KIOSK_PYTHON` or the project `.venv`, then `python3`. They look for ADB in `KIOSK_ADB`, `platform-tools/adb`, `PATH`, and the usual Android SDK locations. `launch-kiosk-manager.sh --check` and `python3 kiosk-manager.py --check` verify Tkinter and `adb version` only; they do not open the GUI or change a tablet.
+
+A packaged `.app`/DMG is a separate release step (`bash package-mac.sh`) and still needs a reviewed release APK. Relocated GUI use, tablet discovery/setup, and Gatekeeper acceptance remain pending. Do not treat a host `--check` as tablet acceptance.
 
 ---
 
@@ -157,12 +196,15 @@ On a Mac, use Python 3.12 with Tkinter and set `KIOSK_PYTHON` to that interprete
 ├── app/src/main/            # Android app source
 ├── build/                   # Pre-built APK
 ├── kiosk-manager.py         # Desktop GUI (Python/tkinter)
+├── launch-kiosk-manager.sh  # macOS GUI launcher
 ├── build-apk.sh/mac.sh      # APK compilation scripts
 ├── setup-tools.bat/mac.sh   # Toolchain downloaders
-├── setup-kiosk.bat           # CLI deploy script
-├── exit-kiosk.bat            # CLI exit script
-├── package-mac.sh            # macOS .dmg builder
-├── package-win.sh            # Windows .exe builder
+├── setup-kiosk.bat/.sh      # CLI deploy scripts
+├── exit-kiosk.bat/.sh       # CLI exit scripts
+├── verify-kiosk.sh          # macOS read-only verify wrapper
+├── devices-kiosk.sh         # macOS ADB device listing
+├── package-mac.sh           # macOS .dmg builder
+├── package-win.sh           # Windows .exe builder
 ├── .github/workflows/        # CI/CD (builds macOS .dmg + Windows .exe)
 ├── debug.keystore           # APK signing key
 ├── README.md                # This file
@@ -172,7 +214,7 @@ On a Mac, use Python 3.12 with Tkinter and set `KIOSK_PYTHON` to that interprete
 ## Quick Command Reference
 
 ```bash
-# Connect to tablet
+# Connect to tablet (Mac: bash devices-kiosk.sh)
 adb devices
 
 # Set device owner

@@ -5,17 +5,60 @@ import json
 import os
 from pathlib import Path
 import platform
+import shutil
 import subprocess
 import sys
 import zipfile
 
 
+def adb_filename():
+    return "adb.exe" if sys.platform == "win32" else "adb"
+
+
 def resource_paths():
     frozen = getattr(sys, "frozen", False)
     root = Path(sys._MEIPASS) if frozen else Path(__file__).resolve().parent
-    adb = root / "platform-tools" / ("adb.exe" if sys.platform == "win32" else "adb")
+    adb = root / "platform-tools" / adb_filename()
     apk = str(root / "CU-Denver-Equity-Kiosk.apk") if frozen else os.environ.get("KIOSK_RELEASE_APK", "")
     return str(root), str(adb), apk
+
+
+def find_adb():
+    """Locate ADB for source runs. Frozen apps keep the bundled binary only."""
+    _root, bundled, _apk = resource_paths()
+    if getattr(sys, "frozen", False):
+        return bundled
+    candidates = []
+    env_adb = os.environ.get("KIOSK_ADB", "").strip()
+    if env_adb:
+        candidates.append(Path(env_adb).expanduser())
+    candidates.append(Path(bundled))
+    which = shutil.which(adb_filename()) or shutil.which("adb")
+    if which:
+        candidates.append(Path(which))
+    sdk_roots = [
+        os.environ.get("KIOSK_ANDROID_SDK"),
+        os.environ.get("ANDROID_HOME"),
+        os.environ.get("ANDROID_SDK_ROOT"),
+    ]
+    if sys.platform == "darwin":
+        sdk_roots.append(str(Path.home() / "Library" / "Android" / "sdk"))
+    elif sys.platform == "win32":
+        local = os.environ.get("LOCALAPPDATA")
+        if local:
+            sdk_roots.append(str(Path(local) / "Android" / "Sdk"))
+    for sdk in sdk_roots:
+        if sdk:
+            candidates.append(Path(sdk) / "platform-tools" / adb_filename())
+    seen = set()
+    for candidate in candidates:
+        key = str(candidate)
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        if candidate.is_file():
+            return str(candidate.resolve())
+    return bundled
 
 
 def check_bundle(expected_sha256):
