@@ -1,0 +1,19 @@
+Negative test: package-native-mac.sh without --dev-apk must invoke
+tools/verify-release-apk.sh and fail closed on a synthetic APK.
+
+Host: macOS 26.6.2 arm64
+Command:
+  python3 scripts/make-synthetic-apk.py --out "$KIOSK_RELEASE_APK"
+  bash scripts/package-native-mac.sh
+
+Observed:
+Running release APK verification...
+ERROR: Version code must be an integer from 1 to 2100000000.
+exit status: 1
+
+The packager invoked $ROOT/tools/verify-release-apk.sh from the repository root.
+The unverified synthetic APK was rejected. Packaging did not continue to xcodebuild.
+
+Missing-verifier fail-closed check (script copied into a tree without tools/verify-release-apk.sh):
+ERROR: Missing tools/verify-release-apk.sh
+exit status: 1

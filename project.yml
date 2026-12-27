@@ -1,0 +1,111 @@
+name: KioskManagerMacOS
+options:
+  bundleIdPrefix: edu.ucdenver
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  xcodeVersion: "15.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ENABLE_APP_SANDBOX: NO
+  configs:
+    Debug:
+      # Ad-hoc signing is limited to Debug so local/VM GUI and XCUITest builds work.
+      CODE_SIGN_IDENTITY: "-"
+      CODE_SIGNING_ALLOWED: YES
+      CODE_SIGNING_REQUIRED: NO
+      ENABLE_TESTABILITY: YES
+    Release:
+      # Release does not hardcode "-". VM smoke packaging may pass
+      # KIOSK_CODE_SIGN_IDENTITY=- through scripts/package-native-mac.sh.
+      CODE_SIGNING_ALLOWED: YES
+      CODE_SIGNING_REQUIRED: YES
+targets:
+  KioskCore:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: Sources/KioskCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: edu.ucdenver.kiosk-core
+        PRODUCT_NAME: KioskCore
+        PRODUCT_MODULE_NAME: KioskCore
+        GENERATE_INFOPLIST_FILE: YES
+        ENABLE_APP_SANDBOX: NO
+        SKIP_INSTALL: YES
+        MACH_O_TYPE: staticlib
+  KioskManager:
+    type: application
+    platform: macOS
+    sources:
+      - path: MacApp
+        excludes:
+          - Info.plist
+          - KioskManager.entitlements
+    dependencies:
+      - target: KioskCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: edu.ucdenver.equity-kiosk-manager
+        PRODUCT_NAME: CU-Denver-Equity-Kiosk-Manager
+        PRODUCT_MODULE_NAME: KioskManager
+        INFOPLIST_FILE: MacApp/Info.plist
+        CODE_SIGN_ENTITLEMENTS: MacApp/KioskManager.entitlements
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: YES
+        COMBINE_HIDPI_IMAGES: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks"
+        GENERATE_INFOPLIST_FILE: NO
+    postBuildScripts:
+      - name: Copy Staged Resources
+        basedOnDependencyAnalysis: false
+        script: |
+          set -euo pipefail
+          RES="${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}"
+          mkdir -p "${RES}/platform-tools"
+          ADB_SRC="${SRCROOT}/StagedResources/platform-tools/adb"
+          APK_SRC="${SRCROOT}/StagedResources/CU-Denver-Equity-Kiosk.apk"
+          if [ "${CONFIGURATION}" = "Release" ]; then
+            if [ ! -f "$ADB_SRC" ] || [ ! -f "$APK_SRC" ]; then
+              echo "ERROR: Release build requires ${SRCROOT}/StagedResources/platform-tools/adb and ${SRCROOT}/StagedResources/CU-Denver-Equity-Kiosk.apk" >&2
+              exit 1
+            fi
+          fi
+          if [ -f "$ADB_SRC" ]; then
+            cp -f "$ADB_SRC" "${RES}/platform-tools/adb"
+            chmod +x "${RES}/platform-tools/adb"
+          fi
+          if [ -f "$APK_SRC" ]; then
+            cp -f "$APK_SRC" "${RES}/CU-Denver-Equity-Kiosk.apk"
+          fi
+    scheme:
+      testTargets:
+        - KioskCoreTests
+        - KioskManagerUITests
+      gatherCoverageData: false
+  KioskCoreTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: tests/KioskCoreTests
+    dependencies:
+      - target: KioskCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: edu.ucdenver.equity-kiosk-manager.coretests
+        GENERATE_INFOPLIST_FILE: YES
+  KioskManagerUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: tests/KioskManagerUITests
+    dependencies:
+      - target: KioskManager
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: edu.ucdenver.equity-kiosk-manager.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: KioskManager

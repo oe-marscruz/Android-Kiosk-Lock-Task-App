@@ -30,6 +30,15 @@ desktop.ini
 *.zip
 *.tmp
 
+# Native macOS Swift / Xcode artifacts
+.build/
+.swiftpm/
+DerivedData/
+KioskManagerMacOS.xcodeproj/
+StagedResources/
+xcuserdata/
+*.xcuserstate
+
 # Signing material must never be committed or bundled.
 .local-signing/
 *.keystore

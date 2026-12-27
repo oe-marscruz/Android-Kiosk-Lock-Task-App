@@ -1,0 +1,20 @@
+=== PACKAGING MODE ===
+NON_PRODUCTION_DEV_SMOKE_PACKAGING=true
+=== OS & ARCH ===
+ProductName:		macOS
+ProductVersion:		26.6.2
+BuildVersion:		25G83
+arm64
+=== XCODE & SWIFT ===
+Xcode 27.2
+Build version 27B52
+Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)
+Target: arm64-apple-macosx26.0
+=== BINARY ARCH ===
+Non-fat file: /private/var/folders/bk/tfnwp0_s16x7q640h3lzyb940000gn/T/kiosk-native-dmg.GYbq1AN1/CU-Denver-Equity-Kiosk-Manager.app/Contents/MacOS/CU-Denver-Equity-Kiosk-Manager is architecture: arm64
+=== ADB ARCH ===
+Architectures in the fat file: /private/var/folders/bk/tfnwp0_s16x7q640h3lzyb940000gn/T/kiosk-native-dmg.GYbq1AN1/CU-Denver-Equity-Kiosk-Manager.app/Contents/Resources/platform-tools/adb are: x86_64 arm64 
+=== ENTITLEMENTS ===
+Executable=/private/var/folders/bk/tfnwp0_s16x7q640h3lzyb940000gn/T/kiosk-native-dmg.GYbq1AN1/CU-Denver-Equity-Kiosk-Manager.app/Contents/MacOS/CU-Denver-Equity-Kiosk-Manager
+warning: Specifying ':' in the path is deprecated and will not work in a future release
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>com.apple.security.app-sandbox</key><false/><key>com.apple.security.files.user-selected.read-only</key><true/><key>com.apple.security.get-task-allow</key><true/><key>com.apple.security.network.client</key><true/></dict></plist>
